@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lullock — the bedtime puzzle</title>
+<title>Lullock — tide pools at dusk</title>
 <style>
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #232747; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #16323d; }
   #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
   #game:active { cursor: grabbing; }
   /* Read aloud, never shown: the status line screen readers announce. */
@@ -13,7 +13,7 @@
 </style>
 </head>
 <body>
-<canvas id="game" aria-label="Lullock: drag, or hold the left and right arrow keys, to turn the moon ring slowly and settle each crescent into its guide. The scene dims and quiets as you go, and ends with a short breathing cue."></canvas>
+<canvas id="game" aria-label="Lullock tide pools: press Tab or 1 2 3 to choose a tide ring, then drag or hold the left and right arrow keys to turn it slowly and settle each shell into its resting pool. The light softens and the sound quiets as shells settle, and the session ends with a short breathing cue."></canvas>
 <p id="status" role="status" aria-live="polite"></p>
 <script type="module" src="./src/main.js"></script>
 </body>

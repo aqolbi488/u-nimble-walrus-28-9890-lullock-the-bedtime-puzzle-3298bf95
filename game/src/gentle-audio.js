@@ -1,14 +1,16 @@
 // Generated sound only: soft WebAudio tones, no audio files and no network. A
-// low, warm pad hums under the session and a quiet chime marks each settle; the
-// master gain glides down as the session goes, so the sound quiets gradually
-// with the light. Audio starts only after the first user gesture, and the game
-// plays exactly the same muted — nothing here can startle, jump, or fail.
-import { SOUND } from './config.js';
+// low, warm water pad hums under the session and a quiet chime marks each
+// shell settling; the master gain glides down as the session goes, so the
+// sound quiets gradually with the light. Audio starts only after the first
+// user gesture, and the game plays exactly the same muted — nothing here can
+// startle, jump, or fail.
+import { SOUND } from './tide-config.js';
 
 /** A gentle pentatonic ladder for the settle chimes, low and warm. */
-const CHIME_NOTES = [196.0, 220.0, 261.63, 293.66, 329.63, 392.0, 440.0, 523.25];
+const CHIME_NOTES = [174.61, 196.0, 220.0, 261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25];
 
-export function createAudio() {
+/** The gentle audio bed: a soft pad plus one quiet chime per settle. */
+export function createGentleAudio() {
   let context = null;
   let master = null;
   let padGain = null;
@@ -32,13 +34,13 @@ export function createAudio() {
     // The pad: two detuned low sines through a soft low-pass, barely there.
     const filter = context.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.value = 420;
+    filter.frequency.value = 380;
     filter.Q.value = 0.4;
     padGain = context.createGain();
-    padGain.gain.value = 0.05;
+    padGain.gain.value = 0.045;
     filter.connect(padGain);
     padGain.connect(master);
-    for (const freq of [98.0, 146.83, 196.0]) {
+    for (const freq of [87.31, 130.81, 174.61]) {
       const osc = context.createOscillator();
       osc.type = 'sine';
       osc.frequency.value = freq;
@@ -49,15 +51,15 @@ export function createAudio() {
     // A slow swell on the pad so it breathes rather than drones.
     const lfo = context.createOscillator();
     lfo.type = 'sine';
-    lfo.frequency.value = 0.07;
+    lfo.frequency.value = 0.06;
     const lfoGain = context.createGain();
-    lfoGain.gain.value = 0.018;
+    lfoGain.gain.value = 0.016;
     lfo.connect(lfoGain);
     lfoGain.connect(padGain.gain);
     lfo.start();
   }
 
-  /** One soft chime as a tile settles: a sine with a long, quiet decay. */
+  /** One soft chime as a shell settles: a sine with a long, quiet decay. */
   function settleChime() {
     if (context === null || muted) return;
     const freq = CHIME_NOTES[chimeIndex % CHIME_NOTES.length];
@@ -68,12 +70,12 @@ export function createAudio() {
     osc.frequency.value = freq;
     const gain = context.createGain();
     gain.gain.setValueAtTime(0, now);
-    gain.gain.linearRampToValueAtTime(0.11, now + 0.4);
-    gain.gain.exponentialRampToValueAtTime(0.0008, now + 3.2);
+    gain.gain.linearRampToValueAtTime(0.1, now + 0.45);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + 3.4);
     osc.connect(gain);
     gain.connect(master);
     osc.start(now);
-    osc.stop(now + 3.4);
+    osc.stop(now + 3.6);
   }
 
   /**
@@ -93,6 +95,7 @@ export function createAudio() {
     master.gain.setTargetAtTime(muted ? 0 : SOUND.quiet * 0.7, context.currentTime, 1.5);
   }
 
+  /** Mute or unmute the whole bed; returns the new muted state. */
   function toggleMuted() {
     muted = !muted;
     if (context !== null) {

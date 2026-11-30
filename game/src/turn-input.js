@@ -1,23 +1,39 @@
-// Gentle input: held Left/Right (or A/D) lean the ring one way or the other,
-// and dragging with the mouse turns it by hand. One-shot presses (restart,
-// mute) are queued as bit flags and taken once by the loop, so a press between
-// two frames is never lost and never counted twice. Nothing here is fast.
+// Gentle input: Tab, 1/2/3, Up/Down, or a click on a ring choose which tide
+// ring the hands are on; held Left/Right (or A/D) lean that ring one way or
+// the other, and dragging with the mouse turns it by hand. One-shot presses
+// (restart, mute, ring choice) are queued as bit flags and taken once by the
+// loop, so a press between two frames is never lost and never counted twice.
+// Nothing here is fast.
 
 export const ACTION_RESTART = 1;
 export const ACTION_MUTE = 2;
+export const ACTION_NEXT_RING = 4;
+export const ACTION_PREV_RING = 8;
 
 const LEFT = new Set(['ArrowLeft', 'KeyA']);
 const RIGHT = new Set(['ArrowRight', 'KeyD']);
 const RESTART = new Set(['KeyR', 'Enter', 'Space']);
 const MUTE = new Set(['KeyM']);
+const NEXT = new Set(['Tab', 'ArrowDown', 'KeyS']);
+const PREV = new Set(['ArrowUp', 'KeyW']);
+const RING_KEYS = new Map([
+  ['Digit1', 0],
+  ['Digit2', 1],
+  ['Digit3', 2],
+]);
 
-/** How strongly a full-width drag turns the ring, radians per pixel dragged. */
-const DRAG_PER_PIXEL = 0.006;
+/** How strongly a full-width drag turns a ring, radians per pixel dragged. */
+const DRAG_PER_PIXEL = 0.0055;
 
-export function createInput(target) {
+/**
+ * The turn input: held keys lean the chosen ring, a drag turns it by hand,
+ * and ring choices arrive as one-shot actions for the loop to apply.
+ */
+export function createTurnInput(target, ringRadiusAt) {
   let left = false;
   let right = false;
   let actions = 0;
+  let chosenRing = -1;
   let dragging = false;
   let lastX = 0;
   /** Radians per second the pointer is currently asking for, while dragging. */
@@ -31,6 +47,12 @@ export function createInput(target) {
       if (!event.repeat) actions |= ACTION_RESTART;
     } else if (MUTE.has(event.code)) {
       if (!event.repeat) actions |= ACTION_MUTE;
+    } else if (NEXT.has(event.code)) {
+      if (!event.repeat) actions |= ACTION_NEXT_RING;
+    } else if (PREV.has(event.code)) {
+      if (!event.repeat) actions |= ACTION_PREV_RING;
+    } else if (RING_KEYS.has(event.code)) {
+      if (!event.repeat) chosenRing = RING_KEYS.get(event.code);
     } else return;
     event.preventDefault();
   });
@@ -52,6 +74,9 @@ export function createInput(target) {
     dragVelocity = 0;
     lastMoveAt = performance.now();
     target.setPointerCapture?.(event.pointerId);
+    // A press near a ring puts the hands on that ring, so mouse and keys agree.
+    const ring = ringRadiusAt(event.clientX, event.clientY);
+    if (ring >= 0) chosenRing = ring;
   });
   target.addEventListener('pointermove', (event) => {
     if (!dragging) return;
@@ -60,8 +85,8 @@ export function createInput(target) {
     const dx = event.clientX - lastX;
     lastX = event.clientX;
     lastMoveAt = now;
-    // A soft cap keeps even a quick flick slow: the moon is heavy.
-    dragVelocity = Math.max(-0.9, Math.min(0.9, (dx * DRAG_PER_PIXEL) / dt));
+    // A soft cap keeps even a quick flick slow: the water is heavy.
+    dragVelocity = Math.max(-0.85, Math.min(0.85, (dx * DRAG_PER_PIXEL) / dt));
   });
   const endDrag = () => {
     dragging = false;
@@ -84,6 +109,12 @@ export function createInput(target) {
       const taken = actions;
       actions = 0;
       return taken;
+    },
+    /** The ring a 1/2/3 key or a click asked for since the last call, else -1. */
+    takeChosenRing() {
+      const chosen = chosenRing;
+      chosenRing = -1;
+      return chosen;
     },
     /** True while the pointer is down on the canvas (a gesture, for audio). */
     isDragging() {
